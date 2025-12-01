@@ -2,73 +2,73 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>TTS 阅读器 (支持导出音频)</title>
+<title>TTS 纯音频录制器</title>
 <style>
-    :root { --primary: #0984e3; --danger: #d63031; --bg: #dfe6e9; }
+    :root { --primary: #0984e3; --danger: #d63031; --bg: #f5f6fa; --text: #2d3436; }
     body { font-family: 'Segoe UI', sans-serif; background: var(--bg); display: flex; justify-content: center; padding: 20px; min-height: 100vh; box-sizing: border-box; }
-    .card { background: white; padding: 30px; border-radius: 15px; width: 600px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: flex; flex-direction: column; gap: 15px; }
-    h2 { margin: 0 0 10px 0; color: #2d3436; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+    
+    .card { 
+        background: white; padding: 30px; border-radius: 12px; width: 600px; 
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 15px; 
+    }
+    
+    h2 { margin: 0; color: var(--text); border-bottom: 2px solid #eee; padding-bottom: 15px; font-size: 1.2rem; }
     
     textarea { 
-        width: 100%; height: 150px; padding: 12px; border: 2px solid #eee; border-radius: 8px; 
+        width: 100%; height: 120px; padding: 12px; border: 2px solid #eee; border-radius: 8px; 
         font-size: 16px; resize: vertical; box-sizing: border-box; font-family: inherit; transition: 0.3s;
+        background: #fafafa;
     }
-    textarea:focus { border-color: var(--primary); outline: none; }
+    textarea:focus { border-color: var(--primary); outline: none; background: #fff; }
     
     .controls { display: grid; grid-template-columns: 2fr 1fr; gap: 15px; }
     label { display: block; font-size: 12px; color: #636e72; margin-bottom: 5px; font-weight: bold; }
-    select, input[type=range] { width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #ccc; }
+    select, input[type=range] { width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #ccc; height: 36px; box-sizing: border-box;}
     
-    .btn-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px; }
-    button { border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px; transition: 0.2s; color: white; }
+    .btn-group { display: flex; gap: 10px; margin-top: 10px; }
+    button { 
+        flex: 1; border: none; padding: 12px; border-radius: 8px; cursor: pointer; 
+        font-weight: bold; font-size: 14px; color: white; transition: 0.2s; 
+    }
     button:active { transform: scale(0.98); }
 
-    #playBtn { background: var(--primary); }
-    #stopBtn { background: #636e72; }
+    #playBtn { background: #b2bec3; color: #2d3436; } /* 试听改为灰色，突出录制 */
+    #recordBtn { background: var(--primary); flex: 2; } /* 录制按钮加大 */
+    #recordBtn.recording { background: var(--danger); animation: pulse 1.5s infinite; }
     
-    /* 录制按钮特殊样式 */
-    #recordBtn { 
-        background: var(--danger); 
-        position: relative; 
-        overflow: hidden;
-    }
-    #recordBtn.recording { animation: pulse 1.5s infinite; }
-    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(214, 48, 49, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(214, 48, 49, 0); } 100% { box-shadow: 0 0 0 0 rgba(214, 48, 49, 0); } }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(214, 48, 49, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(214, 48, 49, 0); } 100% { box-shadow: 0 0 0 0 rgba(214, 48, 49, 0); } }
 
     .status-bar { 
-        background: #f1f2f6; padding: 10px; border-radius: 8px; font-size: 14px; color: #2d3436; 
+        background: #dfe6e9; padding: 10px 15px; border-radius: 6px; font-size: 13px; color: #636e72; 
         display: flex; justify-content: space-between; align-items: center;
     }
-    .badge { background: #b2bec3; color: white; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
 </style>
 </head>
 <body>
 
 <div class="card">
-    <h2>🗣️ 文本转语音 + 音频导出</h2>
+    <h2>🎙️ TTS 语音合成与录制</h2>
     
-    <textarea id="textInput" placeholder="在此输入文字...&#10;提示：如果要录制音频，请在弹出的窗口中选择“当前标签页”并勾选“分享音频”。">你好，这是一个可以导出音频的本地阅读器。请点击红色按钮开始录制。</textarea>
+    <textarea id="textInput" placeholder="在此输入文字...&#10;&#10;⚠️ 点击“开始录制”后：&#10;1. 在弹窗中选择【当前标签页】&#10;2. 务必勾选左下角【分享音频】">你好，点击蓝色的录制按钮，我就会开始朗读并自动保存为音频文件。</textarea>
 
     <div class="controls">
         <div>
-            <label>🗣️ 朗读人声 (Voice)</label>
-            <select id="voiceSelect"><option>加载中...</option></select>
+            <label>声源 (Voice)</label>
+            <select id="voiceSelect"><option>加载语音库...</option></select>
         </div>
         <div>
-            <label>🐇 语速: <span id="rateVal">1.0</span>x</label>
+            <label>语速: <span id="rateVal">1.0</span>x</label>
             <input type="range" id="rate" min="0.5" max="2.0" value="1" step="0.1">
         </div>
     </div>
 
     <div class="btn-group">
-        <button id="playBtn">▶ 试听 (仅播放)</button>
-        <button id="stopBtn">⏹ 停止</button>
-        <button id="recordBtn">🔴 录制并下载音频</button>
+        <button id="playBtn">仅试听</button>
+        <button id="recordBtn">🔵 开始录制音频</button>
     </div>
 
     <div class="status-bar">
         <span id="statusText">准备就绪</span>
-        <span class="badge" id="timeBadge">0:00</span>
     </div>
 </div>
 
@@ -79,16 +79,17 @@
     const rateInput = document.getElementById('rate');
     const statusText = document.getElementById('statusText');
     const recordBtn = document.getElementById('recordBtn');
+    const playBtn = document.getElementById('playBtn');
 
     let voices = [];
     let mediaRecorder = null;
     let audioChunks = [];
     let isRecording = false;
-    let recordStream = null;
+    let stream = null;
 
-    // --- 1. 初始化语音列表 ---
+    // 1. 加载语音
     function loadVoices() {
-        voices = synth.getVoices().sort((a, b) => a.lang.includes('zh') ? -1 : 1); // 中文置顶
+        voices = synth.getVoices().sort((a, b) => a.lang.includes('zh') ? -1 : 1);
         voiceSelect.innerHTML = '';
         voices.forEach(voice => {
             const opt = document.createElement('option');
@@ -102,136 +103,113 @@
 
     rateInput.oninput = () => document.getElementById('rateVal').textContent = rateInput.value;
 
-    // --- 2. 核心播放功能 ---
-    function speakText(onEndCallback) {
-        synth.cancel(); // 停止之前的
-        const text = textInput.value;
-        if (!text) return alert("请输入文字");
-
+    // 2. 朗读函数
+    function speak(text, onEnd) {
+        synth.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         const selectedVoice = voices.find(v => v.name === voiceSelect.value);
         if (selectedVoice) utterance.voice = selectedVoice;
         utterance.rate = rateInput.value;
-
-        utterance.onstart = () => statusText.innerText = isRecording ? "🔴 正在录制音频..." : "▶ 正在播放...";
         
         utterance.onend = () => {
-            statusText.innerText = "播放结束";
-            if (onEndCallback) onEndCallback();
+            if (onEnd) onEnd();
+            statusText.innerText = "完成";
         };
-        
         utterance.onerror = (e) => {
             console.error(e);
-            statusText.innerText = "发生错误或被取消";
-            if (onEndCallback) onEndCallback();
+            if (onEnd) onEnd(); // 即使出错也停止录制
         };
-
         synth.speak(utterance);
     }
 
-    // --- 3. 普通播放 ---
-    document.getElementById('playBtn').onclick = () => speakText();
-    
-    document.getElementById('stopBtn').onclick = () => {
-        synth.cancel();
-        stopRecording();
+    // 3. 仅试听
+    playBtn.onclick = () => {
+        if (!textInput.value) return alert("请输入文字");
+        statusText.innerText = "▶ 正在试听...";
+        speak(textInput.value);
     };
 
-    // --- 4. 录制逻辑 (核心黑科技) ---
+    // 4. 录制逻辑 (核心修改：只提取音频流)
     recordBtn.onclick = async () => {
         if (isRecording) {
-            stopRecording();
+            stopEverything();
             return;
         }
+        
+        const text = textInput.value;
+        if (!text) return alert("请输入文字");
 
-        // 提示用户
-        const confirmMsg = "【重要提示】\n\n1. 浏览器会弹出一个窗口询问要录制哪个屏幕。\n2. 请务必选择 【当前标签页】 (This Tab)。\n3. 务必勾选左下角的 【分享系统音频】 (Share Audio)。\n\n准备好了吗？";
-        if (!confirm(confirmMsg)) return;
+        // 提示
+        if(!confirm("浏览器限制：\n请在接下来的窗口中选择【当前标签页】并勾选【分享音频】。\n\n准备好了吗？")) return;
 
         try {
-            // 请求录制当前标签页的音频
-            recordStream = await navigator.mediaDevices.getDisplayMedia({
-                video: true, // 必须请求视频才能获得音频选项，随后我们会忽略视频
-                audio: true, // 关键：开启音频
-                selfBrowserSurface: 'include' // 倾向于选择当前标签页
+            // 获取系统流 (必须包含 video:true 才能出现“分享音频”选项)
+            stream = await navigator.mediaDevices.getDisplayMedia({
+                video: true, 
+                audio: true,
+                selfBrowserSurface: 'include'
             });
 
-            // 检查用户是否真的授权了音频
-            if (recordStream.getAudioTracks().length === 0) {
-                alert("❌ 失败：您没有勾选'分享音频'。请重试。");
-                recordStream.getTracks().forEach(track => track.stop());
+            // 检查是否有音频轨道
+            if (stream.getAudioTracks().length === 0) {
+                alert("❌ 未检测到音频！请确保勾选了'分享音频' (Share Audio)。");
+                stopEverything();
                 return;
             }
 
-            // 初始化录音器
-            mediaRecorder = new MediaRecorder(recordStream, { mimeType: 'video/webm;codecs=vp9' }); // 通常保存为 webm 容器
+            // 【关键修改】创建一个仅包含音频轨道的新流
+            const audioTrack = stream.getAudioTracks()[0];
+            const audioStream = new MediaStream([audioTrack]);
+
+            // 使用音频流初始化录制器，指定 MIME 类型为音频
+            mediaRecorder = new MediaRecorder(audioStream, { mimeType: 'audio/webm' });
             audioChunks = [];
 
-            mediaRecorder.ondataavailable = event => {
-                if (event.data.size > 0) audioChunks.push(event.data);
+            mediaRecorder.ondataavailable = e => {
+                if (e.data.size > 0) audioChunks.push(e.data);
             };
 
-            mediaRecorder.onstop = saveAudioFile;
+            mediaRecorder.onstop = saveFile;
 
-            // 开始录制
+            // 开始
             mediaRecorder.start();
             isRecording = true;
-            recordBtn.innerText = "⏹ 停止录制";
+            recordBtn.innerHTML = "⏹ 停止录制";
             recordBtn.classList.add('recording');
+            statusText.innerText = "🔴 正在录制...";
 
-            // 开始朗读，朗读结束后自动停止录制
-            speakText(() => {
-                // 延迟一点点以免尾音被切
-                setTimeout(() => stopRecording(), 500); 
+            // 开始朗读，读完自动停
+            speak(text, () => {
+                setTimeout(stopEverything, 500); // 延迟半秒防止吞音
             });
 
         } catch (err) {
             console.error(err);
-            alert("无法启动录制: " + err.message);
+            statusText.innerText = "录制被取消";
         }
     };
 
-    function stopRecording() {
-        if (!isRecording) return;
-        
-        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-            mediaRecorder.stop();
-        }
-        
-        // 停止所有媒体流（关闭浏览器的小红点）
-        if (recordStream) {
-            recordStream.getTracks().forEach(track => track.stop());
-        }
-
-        isRecording = false;
-        recordBtn.innerText = "🔴 录制并下载音频";
-        recordBtn.classList.remove('recording');
+    function stopEverything() {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+        if (stream) stream.getTracks().forEach(t => t.stop()); // 关闭屏幕分享红点
         synth.cancel();
+        isRecording = false;
+        recordBtn.innerHTML = "🔵 开始录制音频";
+        recordBtn.classList.remove('recording');
     }
 
-    function saveAudioFile() {
+    function saveFile() {
         if (audioChunks.length === 0) return;
-
-        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+        const blob = new Blob(audioChunks, { type: 'audio/webm' }); // 纯音频 Blob
         const url = URL.createObjectURL(blob);
-        
         const a = document.createElement('a');
-        a.style.display = 'none';
         a.href = url;
-        // 生成文件名
-        const timestamp = new Date().toISOString().slice(0,19).replace(/[-T:]/g,"");
-        a.download = `TTS_Audio_${timestamp}.webm`; // WebM 格式音频
-        
-        document.body.appendChild(a);
+        const time = new Date().toISOString().slice(0,19).replace(/[-T:]/g,"");
+        a.download = `TTS_Audio_${time}.webm`; // 许多播放器可直接播放，也可以重命名为 .mp3 (虽然编码还是webm，但部分播放器兼容)
         a.click();
-        
-        setTimeout(() => {
-            document.body.removeChild(a);
-            window.URL.revokeObjectURL(url);
-            alert("✅ 音频已下载！\n文件格式为 .webm，支持大部分播放器。\n如需 MP3，请使用在线工具转换。");
-        }, 100);
+        window.URL.revokeObjectURL(url);
+        statusText.innerText = "✅ 音频已导出";
     }
-
 </script>
 </body>
 </html>
